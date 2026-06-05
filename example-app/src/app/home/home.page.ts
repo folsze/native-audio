@@ -13,6 +13,7 @@ import {
 } from '@ionic/angular/standalone';
 
 // NATIVE
+import { Capacitor } from '@capacitor/core';
 import { NativeAudio } from '@capacitor-community/native-audio';
 
 @Component({
@@ -44,8 +45,7 @@ export class HomePage {
   // Asset details
   // IMPORTANT: Make sure you have a file at 'src/assets/sounds/fire.mp3' in your project
   assetId = 'fire';
-  // assetPath = 'assets/sounds/fire.mp3';
-  assetPath = 'public/assets/sounds/fire.mp3';
+  assetPath = Capacitor.getPlatform() === 'web' ? 'fire.mp3' : 'public/assets/sounds/fire.mp3';
 
   constructor() { }
 
@@ -175,6 +175,36 @@ export class HomePage {
       this.status = `Is Playing: ${this.playingStatus}`;
     } catch (e: any) {
       this.status = `Error checking playing status: ${e.message}`;
+    }
+  }
+
+  async testAll() {
+    this.status = 'Testing all...';
+
+    // 1. Attach complete listener
+    NativeAudio.addListener('complete', ({ assetId }) => {
+      console.log('complete triggered:', assetId);
+      this.status = `Complete event fired for: ${assetId}`;
+    });
+
+    // 2. Preload audio
+    try {
+      await NativeAudio.preload({
+        assetId: this.assetId,
+        assetPath: this.assetPath,
+        audioChannelNum: 1,
+        isUrl: false
+      });
+    } catch (e: any) {
+      console.warn('Preload issue (might already be loaded):', e.message);
+    }
+
+    // 3. Play audio
+    try {
+      await NativeAudio.play({ assetId: this.assetId });
+      this.status = 'Playing (waiting for complete event...)';
+    } catch (e: any) {
+      this.status = `Error playing: ${e.message}`;
     }
   }
 }
